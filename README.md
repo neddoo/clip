@@ -1,34 +1,71 @@
-# Clip
+[![Clip — Clipboard history for macOS. The picker shows a link, text, an image thumbnail, a command, and a color code.](docs/assets/clip-banner.webp)](docs/assets/picker.png)
 
-A macOS menu bar clipboard manager. The Blood code manages history, matching, and previews. Objective-C connects it to AppKit, the system pasteboard, and the global shortcut.
+**Clip** keeps the text and images you copy in memory. Press <kbd>⌥</kbd> <kbd>Space</kbd> to see your five most recent clips, then type to search the full history.
 
-## Run
+[Releases](https://github.com/neddoo/clip/releases) · [Keyboard shortcuts](#keyboard-shortcuts) · [Build from source](#build-from-source) · [Privacy](#history-and-privacy)
 
-On macOS 15 or later with Blood and the Xcode Command Line Tools installed:
+## Getting started
 
-- `blood build` compiles the menu bar app to `./clip`. Run `./clip` to launch it directly.
-- `make app` runs `blood build`, packages that executable with its icon and metadata, and signs `build/Clip.app`. Run this to refresh the Finder app after changes.
-- `make run` builds and opens the bundle. `blood run` launches the standalone app during development.
+Clip runs on **macOS 15 or later**. [Build the app locally](#build-from-source) or check [GitHub Releases](https://github.com/neddoo/clip/releases) for the Apple Silicon download, `Clip-macos-arm64.zip`.
 
-Run one instance at a time so it can register **Option–Space**. Copy text or an image after launching Clip. If macOS asks for pasteboard access, allow it for Clip to record copies from other apps.
+Open `Clip.app` and look for the paperclip in the menu bar. Copy some text or a screenshot. If macOS asks for pasteboard access, allow it so Clip can record copies from other apps.
 
-- **Option–Space** opens or closes the picker. You can also choose **Show Clipboard** from the menu bar.
-- Type to search the full history. The picker shows the five most recent matches. Search for `image` or dimensions like `1920x1080` to find images.
-- Use **↑ / ↓** and **Return**, click a row, or press **⌘1–5** to put that item back on the clipboard. Paste with **⌘V**.
-- **Escape** dismisses the picker without changing the clipboard.
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| <kbd>⌥</kbd> <kbd>Space</kbd> | Open or close the picker |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Move through the five most recent matches |
+| <kbd>Return</kbd> | Copy the selected item back to the clipboard |
+| <kbd>⌘</kbd> <kbd>1</kbd> through <kbd>⌘</kbd> <kbd>5</kbd> | Copy a result by position |
+| <kbd>Esc</kbd> | Close the picker without changing the clipboard |
+
+You can also click a row. Paste in your app with <kbd>⌘</kbd> <kbd>V</kbd>. To find a screenshot, search for `image` or its dimensions, such as `1920x1080`.
+
+If the shortcut is already in use, choose **Show Clipboard** from the menu bar. Run only one instance of Clip at a time.
 
 ## History and privacy
 
-The menu bar icon lets you pause recording, keep 5, 25 (default), or 50 items, clear history, or quit. Settings persist. History stays in memory and disappears on quit. Clearing history leaves the system clipboard intact.
+Use the paperclip menu to pause recording, clear history, or keep **5, 25 (default), or 50 items**. Settings persist across launches. History disappears when you quit. Clearing history leaves the system clipboard intact.
 
-Clip checks for changes every 300 ms, so rapid copies can be missed. It records plain text up to 256 KiB and image data (PNG, TIFF, JPEG, GIF, HEIC, WebP) up to 32 MiB and 40 megapixels per image. The picker shows thumbnails; selecting one restores the original image. Clip drops the oldest images when image data and thumbnails exceed 64 MiB.
+**Pause recording before copying sensitive content.** Clip skips items marked concealed, transient, or auto-generated. Some apps leave sensitive content unmarked.
 
-Clip ignores file URLs and items marked concealed, transient, or auto-generated. Use **Copy Image** or copy a screenshot to the clipboard; copying a file in Finder only copies a file reference. Some apps copy sensitive content without marking it. Pause recording before copying anything you want to exclude.
+<details>
+<summary>Supported formats and limits</summary>
 
-## Project layout
+- **Text:** Plain text up to 256 KiB.
+- **Images:** PNG, TIFF, JPEG, GIF, HEIC, and WebP up to 32 MiB and 40 megapixels each. Selecting a thumbnail restores the original image. Clip drops the oldest images when image data and thumbnails exceed 64 MiB.
+- **Files:** Clip ignores file URLs. Use **Copy Image** or copy a screenshot to the clipboard. Copying a file in Finder copies a file reference.
+- **Timing:** Clip checks for changes every 300 ms, so it can miss rapid copies.
+
+</details>
+
+## Build from source
+
+Install [Blood](https://blood-lang.org/) and the Xcode Command Line Tools, then run:
+
+```sh
+make run
+```
+
+`make run` builds and opens `build/Clip.app`. Use `make app` to build the signed bundle without launching it. For development, `blood build` produces the standalone `./clip` executable and `blood run` launches it.
+
+### Project layout
 
 - `src/` — Blood entry point, history logic, and sibling `*_tests.blood` files.
-- `macos/` — AppKit bridge, picker, and app bundle metadata.
-- `build/` — Generated app bundle. Run `make app` to rebuild it.
+- `macos/` — Objective-C bridge to AppKit, the picker, and app bundle metadata.
+- `docs/assets/` — README banner and full-size picker screenshot.
+- `build/` — Generated app bundle.
 
 Run `blood check` and `blood test` from the project root to verify the package.
+
+## Releases
+
+Push a version tag to publish a GitHub release. For example, from the commit you want to release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions tests Clip and attaches `Clip-macos-arm64.zip` containing `Clip.app` for Apple Silicon. The app is ad-hoc signed and has no Apple notarization, so macOS may prompt or block it on first launch.
