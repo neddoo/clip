@@ -11,6 +11,11 @@ bool clip_choose(uint64_t history, uintptr_t board, uint64_t index);
 
 bool clip_capture(NSPasteboard *board, NSInteger change, uint64_t history);
 
+@interface ClipSettings : NSWindow
+- (instancetype)initWithShowItem:(NSMenuItem *)item history:(uint64_t)history;
+- (void)invalidateShortcut;
+@end
+
 @interface ClipPicker : NSPanel <NSTextFieldDelegate>
 @property (nonatomic) uint64_t history;
 @property (nonatomic) void (^onChoose)(NSUInteger index);

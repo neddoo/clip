@@ -2,7 +2,7 @@
 
 **Clip** keeps the text and images you copy in memory. Press <kbd>⌥</kbd> <kbd>Space</kbd> to see your five most recent clips, then type to search the full history.
 
-[Releases](https://github.com/neddoo/clip/releases) · [Keyboard shortcuts](#keyboard-shortcuts) · [Build from source](#build-from-source) · [Privacy](#history-and-privacy)
+[Releases](https://github.com/neddoo/clip/releases) · [Keyboard shortcuts](#keyboard-shortcuts) · [Settings](#settings) · [Build from source](#build-from-source) · [Privacy](#history-and-privacy)
 
 ## Getting started
 
@@ -14,7 +14,7 @@ Open `Clip.app` and look for the paperclip in the menu bar. Copy some text or a 
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>⌥</kbd> <kbd>Space</kbd> | Open or close the picker |
+| <kbd>⌥</kbd> <kbd>Space</kbd> | Open or close the picker (customizable) |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Move through the five most recent matches |
 | <kbd>Return</kbd> | Copy the selected item back to the clipboard |
 | <kbd>⌘</kbd> <kbd>1</kbd> through <kbd>⌘</kbd> <kbd>5</kbd> | Copy a result by position |
@@ -24,11 +24,19 @@ You can also click a row. Paste in your app with <kbd>⌘</kbd> <kbd>V</kbd>. To
 
 Copy a standalone color code like `#FF584C`, `rgb(101 214 188)`, or `hsla(280, 80%, 58%, 0.5)` to see a swatch next to it. A checkerboard shows transparency. Selecting the row copies the original code exactly as written.
 
-If the shortcut is already in use, choose **Show Clipboard** from the menu bar. Run only one instance of Clip at a time.
+## Settings
+
+Click the paperclip in the menu bar and choose **Settings…**. Changes apply immediately and persist across launches.
+
+- **Keyboard shortcut:** Click the current shortcut, then press a key together with Control, Option, or Command. You can include Shift. Press Escape to cancel or click the reset arrow to restore Option–Space.
+- **History size:** Keep 5, 25 (default), or 50 items. Reducing the limit immediately removes older clips.
+- **Version:** The installed version appears at the bottom of the window.
+
+If a shortcut is unavailable, you can still choose **Show Clipboard** from the menu bar.
 
 ## History and privacy
 
-Use the paperclip menu to pause recording, clear history, or keep **5, 25 (default), or 50 items**. Settings persist across launches. History disappears when you quit. Clearing history leaves the system clipboard intact.
+Use the paperclip menu to pause recording or clear history. History disappears when you quit. Clearing history leaves the system clipboard intact.
 
 **Pause recording before copying sensitive content.** Clip skips items marked concealed, transient, or auto-generated. Some apps leave sensitive content unmarked.
 

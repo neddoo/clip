@@ -1,5 +1,4 @@
 #import "clip.h"
-#import <Carbon/Carbon.h>
 
 @interface ClipApp : NSObject <NSApplicationDelegate>
 @property (nonatomic) uint64_t history;
@@ -8,21 +7,9 @@
 @property (nonatomic) NSStatusItem *status;
 @property (nonatomic) NSMenuItem *pauseItem;
 @property (nonatomic) ClipPicker *picker;
+@property (nonatomic) ClipSettings *settings;
 @property (nonatomic) NSTimer *timer;
-@property (nonatomic) EventHotKeyRef hotKey;
-@property (nonatomic) EventHandlerRef handler;
-- (void)togglePicker:(id)sender;
 @end
-
-static OSStatus hotKeyPressed(EventHandlerCallRef next, EventRef event, void *context) {
-    (void)next;
-    EventHotKeyID key;
-    if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, NULL,
-                          sizeof(key), NULL, &key) != noErr || key.signature != 'Clip')
-        return eventNotHandledErr;
-    [(__bridge ClipApp *)context togglePicker:nil];
-    return noErr;
-}
 
 static NSImage *clipMenuIcon(void) {
     NSImage *image = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:YES drawingHandler:^BOOL(NSRect rect) {
@@ -63,38 +50,17 @@ static NSImage *clipMenuIcon(void) {
     __weak ClipApp *app = self;
     self.picker.onChoose = ^(NSUInteger index) { [app copyItem:index]; };
 
-    EventTypeSpec pressed = {kEventClassKeyboard, kEventHotKeyPressed};
-    EventHotKeyID key = {'Clip', 1};
-    EventTargetRef target = GetApplicationEventTarget();
-    if (InstallEventHandler(target, hotKeyPressed, 1, &pressed, (__bridge void *)self, &_handler) == noErr)
-        RegisterEventHotKey(kVK_Space, optionKey, key, target, 0, &_hotKey);
-
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Clip"];
     NSMenuItem *show = [menu addItemWithTitle:@"Show Clipboard" action:@selector(togglePicker:) keyEquivalent:@""];
     show.target = self;
-    if (self.hotKey) {
-        show.keyEquivalent = @" ";
-        show.keyEquivalentModifierMask = NSEventModifierFlagOption;
-    } else {
-        [menu addItemWithTitle:@"⌥Space unavailable — shortcut in use" action:NULL keyEquivalent:@""];
-    }
+    self.settings = [[ClipSettings alloc] initWithShowItem:show history:self.history];
     [menu addItem:NSMenuItem.separatorItem];
     self.pauseItem = [menu addItemWithTitle:@"" action:@selector(togglePause:) keyEquivalent:@""];
     self.pauseItem.target = self;
-    NSMenu *sizes = [[NSMenu alloc] initWithTitle:@"History Size"];
-    NSMenuItem *size = [menu addItemWithTitle:sizes.title action:NULL keyEquivalent:@""];
-    size.submenu = sizes;
-    NSInteger saved = [NSUserDefaults.standardUserDefaults integerForKey:@"HistorySize"];
-    for (NSNumber *n in @[@5, @25, @50]) {
-        NSString *title = [NSString stringWithFormat:@"%@ Items", n];
-        NSMenuItem *item = [sizes addItemWithTitle:title action:@selector(setHistorySize:) keyEquivalent:@""];
-        item.target = self;
-        item.tag = n.integerValue;
-    }
-    [self setHistorySize:[sizes itemWithTag:saved] ?: [sizes itemWithTag:25]];
     [menu addItemWithTitle:@"Clear History" action:@selector(clearHistory:) keyEquivalent:@""].target = self;
     [menu addItem:NSMenuItem.separatorItem];
+    [menu addItemWithTitle:@"Settings…" action:@selector(showSettings:) keyEquivalent:@","].target = self;
     [menu addItemWithTitle:@"Quit Clip" action:@selector(terminate:) keyEquivalent:@"q"].target = NSApp;
     self.status.menu = menu;
     [self updateRecording];
@@ -123,12 +89,10 @@ static NSImage *clipMenuIcon(void) {
     }
 }
 
-- (void)setHistorySize:(NSMenuItem *)choice {
-    for (NSMenuItem *item in choice.menu.itemArray)
-        item.state = item == choice ? NSControlStateValueOn : NSControlStateValueOff;
-    [NSUserDefaults.standardUserDefaults setInteger:choice.tag forKey:@"HistorySize"];
-    clip_set_limit(self.history, choice.tag);
-    if (self.picker.visible) [self.picker refresh];
+- (void)showSettings:(id)sender {
+    [self.picker orderOut:nil];
+    [NSApp activate];
+    [self.settings makeKeyAndOrderFront:nil];
 }
 
 - (void)clearHistory:(id)sender {
@@ -170,8 +134,7 @@ static NSImage *clipMenuIcon(void) {
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
     [self.timer invalidate];
-    if (self.hotKey) UnregisterEventHotKey(self.hotKey);
-    if (self.handler) RemoveEventHandler(self.handler);
+    [self.settings invalidateShortcut];
 }
 @end
 

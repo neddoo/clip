@@ -5,7 +5,7 @@ Package {
     ffi: Ffi {
         symbols: ["clip_*"]
         macos: Link {
-            c_sources: ["macos/app.m", "macos/pasteboard.m", "macos/picker.m"]
+            c_sources: ["macos/app.m", "macos/pasteboard.m", "macos/picker.m", "macos/settings.m"]
             c_flags: ["-fobjc-arc"]
             frameworks: ["AppKit", "Carbon", "ImageIO", "CoreGraphics"]
         }
