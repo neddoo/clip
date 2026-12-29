@@ -2,6 +2,9 @@
 
 **Clip** keeps the text and images you copy in memory. Press <kbd>⌥</kbd> <kbd>Space</kbd> to see your five most recent clips, then type to search the full history.
 
+> [!WARNING]
+> I put Clip together as a quick experiment to try out [Blood](https://blood-lang.org/). The language is still in **pre-alpha**, so use Clip with caution, especially when copying sensitive information.
+
 [Releases](https://github.com/neddoo/clip/releases) · [Keyboard shortcuts](#keyboard-shortcuts) · [Settings](#settings) · [Build from source](#build-from-source) · [Privacy](#history-and-privacy)
 
 ## Getting started
