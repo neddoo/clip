@@ -1,0 +1,13 @@
+Package {
+    name: "clip"
+    version: "0.1.0"
+    entry: "clip.main"
+    ffi: Ffi {
+        symbols: ["clip_*"]
+        macos: Link {
+            c_sources: ["macos/app.m", "macos/pasteboard.m", "macos/picker.m"]
+            c_flags: ["-fobjc-arc"]
+            frameworks: ["AppKit", "Carbon", "ImageIO", "CoreGraphics"]
+        }
+    }
+}

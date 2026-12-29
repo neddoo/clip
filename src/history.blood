@@ -1,0 +1,112 @@
+namespace clip
+
+struct Image {
+    data: Vec<u8>
+    thumbnail: Vec<u8>
+}
+
+struct Entry {
+    // For images this is the searchable label, never the clipboard payload.
+    text: str
+    // Compute once per copy, not on every keystroke.
+    searchable: str
+    image: Option<Image> = .None
+}
+
+struct History {
+    items: Vec<Entry> = []
+    limit: u64 = 25
+}
+
+fn History.set_limit(mut h: History, limit: u64) {
+    h.limit = std.num.clamp(limit, 5u64, 50u64)
+    h.items.truncate(h.limit)
+}
+
+fn History.promote(mut h: History, index: u64) {
+    let i = index
+    while i > 0 {
+        h.items.swap(i, i - 1)
+        i = i - 1
+    }
+}
+
+fn History.record(mut h: History, bytes: [u8]) -> bool {
+    if bytes.len() > 256 * 1024 { return false }
+    let text = std.text.from_utf8_slice(bytes) ?? return false
+    if std.text.trim_view(text).is_empty() { return false }
+    for i in 0..h.items.len() {
+        if h.items[i].image.is_none() && h.items[i].text == text {
+            h.promote(i)
+            return true
+        }
+    }
+    let searchable = std.text.lower(text)
+    h.insert(Entry { text, searchable })
+    true
+}
+
+fn History.insert(mut h: History, move entry: Entry) {
+    h.items.push(move entry)
+    h.promote(h.items.len() - 1)
+    h.items.truncate(h.limit)
+}
+
+fn History.record_image(mut h: History, data: [u8], thumbnail: [u8], width: u64, height: u64) -> bool {
+    if data.is_empty() || thumbnail.is_empty() || width == 0 || height == 0 { return false }
+    if data.len() > 32 * 1024 * 1024 || thumbnail.len() > 256 * 1024 { return false }
+    for i in 0..h.items.len() {
+        if h.items[i].image is .Some(image) {
+            if std.bytes.eq(image.data, data) {
+                h.promote(i)
+                return true
+            }
+        }
+    }
+    let image = Image { data: std.slice.to_vec(data), thumbnail: std.slice.to_vec(thumbnail) }
+    h.insert(Entry {
+        text: "Image  ·  $width × $height"
+        searchable: "image $width×$height ${width}x$height"
+        image: .Some(move image)
+    })
+    h.trim_images(64 * 1024 * 1024)
+    true
+}
+
+// Drop the oldest images first without evicting intervening text clips.
+fn History.trim_images(mut h: History, budget: u64) {
+    let used: u64 = 0
+    h.items.retain { entry =>
+        if entry.image is .Some(image) {
+            used = used + image.data.len() + image.thumbnail.len()
+            return used <= budget
+        }
+        true
+    }
+}
+
+fn History.search(h: History, query: str) -> Vec<u64> {
+    let needle = std.text.lower(query.trim())
+    let matches = Vec.new<u64>()
+    for i in 0..h.items.len() {
+        if needle.is_empty() || h.items[i].searchable.contains(needle) {
+            matches.push(i)
+            if matches.len() == 5 { break }
+        }
+    }
+    matches
+}
+
+fn Entry.preview(e: Entry) -> str {
+    let text = std.text.trim_view(e.text)
+    let end = text.floor_char_boundary(512)
+    let line = text[0..end].clone()
+    line.replace("\r\n", " ").replace("\n", " ").replace("\r", " ").replace("\t", " ")
+}
+
+fn Entry.symbol(e: Entry) -> str {
+    let text = std.text.trim_view(e.searchable)
+    if text.starts_with("https://") || text.starts_with("http://") { return "link" }
+    if text.contains("\n") { return "doc.text" }
+    "text.alignleft"
+}

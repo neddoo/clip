@@ -1,0 +1,86 @@
+namespace clip
+
+test "shows only five most recent matches and searches older items" {
+    let h = History {}
+    for i in 0..8u64 { assert h.record("clip $i") }
+    let hits = h.search("")
+    assert hits.len() == 5
+    assert h.items[hits[0]].text == "clip 7"
+    assert h.items[hits[4]].text == "clip 3"
+    assert h.search("CLIP").len() == 5
+    assert h.search("  clip 0 ")[0] == 7
+    assert h.search("missing").is_empty()
+}
+
+test "recopy promotes the existing entry and trimming drops the oldest" {
+    let h = History {}
+    for i in 0..6u64 { assert h.record("$i") }
+    assert h.record("0")
+    assert h.items.len() == 6
+    assert h.items[0].text == "0"
+    assert h.items[1].text == "5"
+    h.set_limit(5)
+    assert h.search("1").is_empty()
+    assert h.record("new")
+    assert h.items.len() == 5
+    assert h.items[4].text == "3"
+}
+
+test "previews preserve the original clipboard text and support Unicode search" {
+    let h = History {}
+    let text = "  Äpfel\r\n🍎\tPie  "
+    assert h.record(text)
+    assert h.search("äPFEL")[0] == 0
+    assert h.items[0].symbol() == "doc.text"
+    assert h.items[0].preview() == "Äpfel 🍎 Pie"
+    assert h.items[0].text == text
+    let line = ""
+    for _ in 0..511 { line.push("a") }
+    line.push("🍎")
+    assert h.record(line)
+    assert h.items[0].preview().len() == 511
+    assert h.items[0].text == line
+}
+
+test "empty, malformed, and oversized text never displaces a clip" {
+    let h = History {}
+    assert h.record("https://example.com")
+    assert !h.record("")
+    assert !h.record(" \r\n\t")
+    assert !h.record([255u8])
+    assert !h.record(Vec.filled<u8>(262145, 65))
+    assert h.items.len() == 1
+    assert h.items[0].symbol() == "link"
+}
+
+test "images share search, recency and deduplication with text" {
+    let h = History {}
+    let data = [0u8, 255u8, 5u8]
+    assert h.record_image(data, b"thumb", 1920, 1080)
+    assert h.record("Image  ·  1920 × 1080")
+    assert h.record_image(b"other", b"thumb", 1920, 1080)
+    assert h.items.len() == 3
+    assert h.search("IMAGE").len() == 3
+    assert h.search("1920x1080").len() == 2
+    assert h.record_image(data, b"thumb", 1920, 1080)
+    assert h.items.len() == 3
+    let .Some(image) = h.items[0].image else { assert false; return }
+    assert std.bytes.eq(image.data, data)
+    assert std.bytes.eq(image.thumbnail, b"thumb")
+    assert h.items[2].image.is_none()
+}
+
+test "image budget drops old images without losing text" {
+    let h = History {}
+    assert !h.record_image(b"", b"thumb", 16, 16)
+    assert !h.record_image(b"invalid", b"", 16, 16)
+    assert !h.record_image(b"invalid", b"thumb", 0, 16)
+    assert h.record_image(b"first", b"thumb", 100, 100)
+    assert h.record("keep me")
+    assert h.record_image(b"second", b"thumb", 200, 200)
+    h.trim_images(11)
+    assert h.items.len() == 2
+    assert h.items[0].text == "Image  ·  200 × 200"
+    assert h.items[1].text == "keep me"
+    assert h.search("100").is_empty()
+}

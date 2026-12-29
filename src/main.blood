@@ -1,0 +1,74 @@
+namespace clip
+
+extern service Mac {
+    fn run(handle: u64) -> u8 = "clip_run"
+    fn add_row(panel: u64, index: u64, preview: [u8], symbol: [u8]) = "clip_add_row"
+    fn add_image(panel: u64, index: u64, label: [u8], thumbnail: [u8]) = "clip_add_image"
+    fn write(board: u64, text: [u8]) -> bool = "clip_write"
+    fn write_image(board: u64, data: [u8]) -> bool = "clip_write_image"
+}
+
+// All callbacks run synchronously on AppKit's main thread. The handle owns
+// the history for the lifetime of the app; only previews go into the panel.
+@export("clip_record")
+pub fn record(handle: u64, bytes: [u8]) -> bool {
+    std.hot.with_box_mut<History, bool>(handle) { mut h => h.record(bytes) }
+}
+
+@export("clip_record_image")
+pub fn record_image(handle: u64, data: [u8], thumbnail: [u8], width: u64, height: u64) -> bool {
+    std.hot.with_box_mut<History, bool>(handle) { mut h =>
+        h.record_image(data, thumbnail, width, height)
+    }
+}
+
+@export("clip_set_limit")
+pub fn set_limit(handle: u64, limit: u64) {
+    std.hot.with_box_mut<History, ()>(handle) { mut h => h.set_limit(limit) }
+}
+
+@export("clip_clear")
+pub fn clear(handle: u64) {
+    std.hot.with_box_mut<History, ()>(handle) { mut h => h.items.clear() }
+}
+
+@export("clip_search")
+pub fn search(handle: u64, panel: u64, bytes: [u8]) {
+    let query = std.text.from_utf8_slice(bytes) ?? return
+    provide { Mac } {
+        std.hot.with_box_mut<History, ()>(handle) { mut h =>
+            for index in h.search(query) {
+                if h.items[index].image is .Some(image) {
+                    Mac.add_image(panel, index, h.items[index].text, image.thumbnail)
+                } else {
+                    Mac.add_row(panel, index, h.items[index].preview(), h.items[index].symbol())
+                }
+            }
+        }
+    }
+}
+
+@export("clip_choose")
+pub fn choose(handle: u64, board: u64, index: u64) -> bool {
+    provide { Mac } {
+        std.hot.with_box_mut<History, bool>(handle) { mut h =>
+            if index >= h.items.len() { return false }
+            let copied = if h.items[index].image is .Some(image) {
+                Mac.write_image(board, image.data)
+            } else {
+                Mac.write(board, h.items[index].text)
+            }
+            if !copied { return false }
+            h.promote(index)
+            true
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { Mac } {
+        let handle = std.hot.box_new(History {})
+        defer std.hot.box_drop<History>(handle)
+        Mac.run(handle)
+    }
+}
