@@ -58,14 +58,3 @@ make run
 - `build/` — Generated app bundle.
 
 Run `blood check` and `blood test` from the project root to verify the package.
-
-## Releases
-
-Push a version tag to publish a GitHub release. For example, from the commit you want to release:
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-GitHub Actions tests Clip and attaches `Clip-macos-arm64.zip` containing `Clip.app` for Apple Silicon. The app is ad-hoc signed and has no Apple notarization, so macOS may prompt or block it on first launch.
