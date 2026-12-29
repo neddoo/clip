@@ -1,0 +1,42 @@
+name: Release Clip
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blood 0.0.26
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-macos-arm64.tar.gz
+          echo 'd057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028  blood.tar.gz' | shasum -a 256 -c -
+          mkdir blood-bin
+          tar -xzf blood.tar.gz -C blood-bin
+          echo "$RUNNER_TEMP/blood-bin" >> "$GITHUB_PATH"
+
+      - name: Test, build and zip Clip
+        run: |
+          blood check
+          blood test
+          plutil -replace CFBundleShortVersionString -string "${GITHUB_REF_NAME#v}" macos/Info.plist
+          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" macos/Info.plist
+          make app
+          codesign --verify --strict build/Clip.app
+          ditto -c -k --norsrc --keepParent build/Clip.app build/Clip-macos-arm64.zip
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/Clip-macos-arm64.zip \
+            --verify-tag --title "Clip $GITHUB_REF_NAME" --generate-notes
