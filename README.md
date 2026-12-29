@@ -1,4 +1,4 @@
-[![Clip — Clipboard history for macOS. The picker shows a link, text, an image thumbnail, a command, and a color code.](docs/assets/clip-banner.webp)](docs/assets/picker.png)
+[![Clip — Clipboard history for macOS. The picker shows a link, two color swatches, an image thumbnail, and a command.](docs/assets/clip-banner.webp)](docs/assets/picker.png)
 
 **Clip** keeps the text and images you copy in memory. Press <kbd>⌥</kbd> <kbd>Space</kbd> to see your five most recent clips, then type to search the full history.
 
@@ -21,6 +21,8 @@ Open `Clip.app` and look for the paperclip in the menu bar. Copy some text or a 
 | <kbd>Esc</kbd> | Close the picker without changing the clipboard |
 
 You can also click a row. Paste in your app with <kbd>⌘</kbd> <kbd>V</kbd>. To find a screenshot, search for `image` or its dimensions, such as `1920x1080`.
+
+Copy a standalone color code like `#FF584C`, `rgb(101 214 188)`, or `hsla(280, 80%, 58%, 0.5)` to see a swatch next to it. A checkerboard shows transparency. Selecting the row copies the original code exactly as written.
 
 If the shortcut is already in use, choose **Show Clipboard** from the menu bar. Run only one instance of Clip at a time.
 

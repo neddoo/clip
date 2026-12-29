@@ -1,0 +1,100 @@
+namespace clip
+
+// Only recognize whole color literals. Keep the original text for search and paste.
+// The picker receives sRGB channels packed as 0xRRGGBBAA.
+fn color_rgba(text: str) -> Option<u32> {
+    let value = std.text.trim_view(text)
+    if value.starts_with("#") { return hex_color(value[1..]) }
+    if value.len() > 128 || !value.ends_with(")") { return .None }
+    functional_color(value)
+}
+
+priv fn functional_color(value: str) -> Option<u32> {
+    let lower = std.text.ascii_lower_str(value)
+    let call = std.text.split_once(lower, "(") ?? return .None
+    let hsl = call.before == "hsl" || call.before == "hsla"
+    if !hsl && call.before != "rgb" && call.before != "rgba" { return .None }
+    let body = std.text.strip_suffix(call.after, ")") ?? return .None
+
+    // Both comma-separated and space-separated CSS forms, with optional alpha.
+    let parts = Vec.new<str>()
+    let alpha = 1.0
+    if body.contains(",") {
+        parts = body.split(",")
+        if parts.len() != 3 && parts.len() != 4 { return .None }
+        for part in mut parts { part = part.trim() }
+        if parts.len() == 4 { alpha = component(parts[3], 1.0)? }
+    } else {
+        let fields = body.split("/")
+        if fields.len() > 2 { return .None }
+        parts = std.text.split_whitespace(fields[0])
+        if parts.len() != 3 { return .None }
+        if fields.len() == 2 { alpha = component(fields[1].trim(), 1.0)? }
+    }
+
+    if hsl {
+        if !parts[1].ends_with("%") || !parts[2].ends_with("%") { return .None }
+        let hue = hue_degrees(parts[0])?
+        let saturation = component(parts[1], 1.0)?
+        let light = component(parts[2], 1.0)?
+        let amplitude = saturation * light.min(1.0 - light)
+        return .Some(pack_color(hsl_channel(hue, light, amplitude, 0.0),
+                                hsl_channel(hue, light, amplitude, 8.0),
+                                hsl_channel(hue, light, amplitude, 4.0), alpha))
+    }
+    .Some(pack_color(component(parts[0], 255.0)?, component(parts[1], 255.0)?,
+                     component(parts[2], 255.0)?, alpha))
+}
+
+priv fn hex_color(digits: str) -> Option<u32> {
+    let n = digits.len()
+    if n != 3 && n != 4 && n != 6 && n != 8 { return .None }
+    let rgba = 0u32
+    for i in 0..n {
+        let digit = std.num.digit_value(digits.byte(i)).to_u32()
+        if digit > 15 { return .None }
+        rgba = (rgba << 4) | digit
+        if n <= 4 { rgba = (rgba << 4) | digit }
+    }
+    if n == 3 || n == 6 { rgba = (rgba << 8) | 255 }
+    .Some(rgba)
+}
+
+priv fn component(s: str, scale: f64) -> Option<f64> {
+    let percent = s.ends_with("%")
+    let maximum = if percent { 100.0 } else { scale }
+    let end = if percent { s.len() - 1 } else { s.len() }
+    let value = std.num.parse_f64(s[..end]) ?? return .None
+    if !value.is_finite() || value < 0.0 || value > maximum { return .None }
+    .Some(value / maximum)
+}
+
+priv fn hue_degrees(s: str) -> Option<f64> {
+    let degrees = if s.ends_with("deg") {
+        std.num.parse_f64(s[..s.len() - 3]) ?? return .None
+    } else if s.ends_with("turn") {
+        (std.num.parse_f64(s[..s.len() - 4]) ?? return .None) * 360.0
+    } else if s.ends_with("grad") {
+        (std.num.parse_f64(s[..s.len() - 4]) ?? return .None) * 0.9
+    } else if s.ends_with("rad") {
+        (std.num.parse_f64(s[..s.len() - 3]) ?? return .None) * (180.0 / std.f64.PI)
+    } else {
+        std.num.parse_f64(s) ?? return .None
+    }
+    if !degrees.is_finite() { return .None }
+    .Some(degrees.rem_euclid(360.0))
+}
+
+// CSS Color 4 HSL-to-sRGB conversion, with one phase offset per channel.
+priv fn hsl_channel(hue: f64, light: f64, amplitude: f64, offset: f64) -> f64 {
+    let k = (offset + hue / 30.0) % 12.0
+    light - amplitude * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0)
+}
+
+priv fn pack_color(red: f64, green: f64, blue: f64, alpha: f64) -> u32 {
+    let rgba = 0u32
+    for channel in [red, green, blue, alpha] {
+        rgba = (rgba << 8) | (channel * 255.0).round().to_u32()
+    }
+    rgba
+}

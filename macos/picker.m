@@ -227,3 +227,33 @@ void clip_add_image(uintptr_t panel, uint64_t index, const void *label, size_t l
            preview:[[NSString alloc] initWithBytes:label length:length encoding:NSUTF8StringEncoding]
              image:[[NSImage alloc] initWithData:png]];
 }
+
+void clip_add_color(uintptr_t panel, uint64_t index, const void *preview, size_t length, uint32_t rgba) {
+    ClipPicker *picker = (__bridge ClipPicker *)(void *)panel;
+    NSColor *color = [NSColor colorWithSRGBRed:(rgba >> 24) / 255.0
+                                       green:((rgba >> 16) & 255) / 255.0
+                                        blue:((rgba >> 8) & 255) / 255.0
+                                       alpha:(rgba & 255) / 255.0];
+    // Inset the swatch within the same 30-point canvas used for image previews.
+    NSImage *swatch = [NSImage imageWithSize:NSMakeSize(30, 30) flipped:NO drawingHandler:^BOOL(NSRect bounds) {
+        NSRect rect = NSInsetRect(bounds, 4, 4);
+        NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:rect xRadius:5 yRadius:5];
+        [path addClip];
+        if (color.alphaComponent < 1) {
+            [NSColor.whiteColor setFill];
+            NSRectFill(rect);
+            [[NSColor colorWithWhite:0.72 alpha:1] setFill];
+            for (int y = 0; y < 6; y++)
+                for (int x = y % 2; x < 6; x += 2)
+                    NSRectFill(NSMakeRect(rect.origin.x + x * 4, rect.origin.y + y * 4, 4, 4));
+        }
+        [color setFill];
+        [path fill];
+        [[NSColor.labelColor colorWithAlphaComponent:0.24] setStroke];
+        [path stroke];
+        return YES;
+    }];
+    [picker addRow:index
+           preview:[[NSString alloc] initWithBytes:preview length:length encoding:NSUTF8StringEncoding]
+             image:swatch];
+}

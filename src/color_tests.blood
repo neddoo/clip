@@ -1,0 +1,45 @@
+namespace clip
+
+test "hex colors expand short channels and keep trailing alpha" {
+    assert color_rgba(" #fA0 ") == .Some(0xffaa00ffu32)
+    assert color_rgba("#1234") == .Some(0x11223344u32)
+    assert color_rgba("#65D6BC") == .Some(0x65d6bcffu32)
+    assert color_rgba("#FF584C80") == .Some(0xff584c80u32)
+    assert color_rgba("#0000") == .Some(0u32)
+}
+
+test "rgb accepts comma syntax, percentages and slash alpha" {
+    assert color_rgba("RGB(255, 88, 76)") == .Some(0xff584cffu32)
+    assert color_rgba("rgba(0,128,255,.5)") == .Some(0x0080ff80u32)
+    assert color_rgba("rgb(100% 0% 50% / 25%)") == .Some(0xff008040u32)
+}
+
+test "hsl converts hue, lightness and transparency to sRGB" {
+    assert color_rgba("hsl(0, 100%, 50%)") == .Some(0xff0000ffu32)
+    assert color_rgba("hsla(-120deg, 100%, 50%, 0.5)") == .Some(0x0000ff80u32)
+    assert color_rgba("hsl(.5turn 100% 50% / 0%)") == .Some(0x00ffff00u32)
+    assert color_rgba("hsl(480 100% 25%)") == .Some(0x008000ffu32)
+    assert color_rgba("hsl(32 0% 50%)") == .Some(0x808080ffu32)
+}
+
+test "arbitrary text and malformed colors keep their ordinary preview" {
+    for text in ["", "abc", "#ab", "#xyz", "#12345", "#💚", "use #abc", "#ff0000;",
+                 "rgb(0, 0)", "rgb(,2,3)", "rgb(256 0 0)", "rgb(12 0 0 / 2)",
+                 "hsl(nan, 50%, 50%)", "hsl(0 10 20)", "rgb(1 2 3) trailing"] {
+        assert color_rgba(text).is_none()
+    }
+}
+
+test "color previews leave text, search and deduplication intact" {
+    let h = History {}
+    let original = "  #fF584C\n"
+    assert h.record(original)
+    assert h.record("another clip")
+    assert h.record(original)
+    assert h.items.len() == 2
+    assert h.search("#ff58")[0] == 0
+    assert h.items[0].swatch == .Some(0xff584cffu32)
+    assert h.items[0].text == original
+    assert h.items[0].preview() == "#fF584C"
+    assert h.items[0].image.is_none()
+}

@@ -11,6 +11,7 @@ struct Entry {
     // Compute once per copy, not on every keystroke.
     searchable: str
     image: Option<Image> = .None
+    swatch: Option<u32> = .None
 }
 
 struct History {
@@ -42,7 +43,8 @@ fn History.record(mut h: History, bytes: [u8]) -> bool {
         }
     }
     let searchable = std.text.lower(text)
-    h.insert(Entry { text, searchable })
+    let swatch = color_rgba(text)
+    h.insert(Entry { text, searchable, swatch })
     true
 }
 

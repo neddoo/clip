@@ -4,6 +4,7 @@ extern service Mac {
     fn run(handle: u64) -> u8 = "clip_run"
     fn add_row(panel: u64, index: u64, preview: [u8], symbol: [u8]) = "clip_add_row"
     fn add_image(panel: u64, index: u64, label: [u8], thumbnail: [u8]) = "clip_add_image"
+    fn add_color(panel: u64, index: u64, preview: [u8], rgba: u32) = "clip_add_color"
     fn write(board: u64, text: [u8]) -> bool = "clip_write"
     fn write_image(board: u64, data: [u8]) -> bool = "clip_write_image"
 }
@@ -40,6 +41,8 @@ pub fn search(handle: u64, panel: u64, bytes: [u8]) {
             for index in h.search(query) {
                 if h.items[index].image is .Some(image) {
                     Mac.add_image(panel, index, h.items[index].text, image.thumbnail)
+                } else if h.items[index].swatch is .Some(rgba) {
+                    Mac.add_color(panel, index, h.items[index].preview(), rgba)
                 } else {
                     Mac.add_row(panel, index, h.items[index].preview(), h.items[index].symbol())
                 }
