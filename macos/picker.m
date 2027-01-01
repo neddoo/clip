@@ -195,8 +195,11 @@ static const CGFloat Width = 580, Header = 64, RowHeight = 42, Inset = 8;
 }
 
 - (BOOL)performKeyEquivalent:(NSEvent *)event {
-    if ((event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask) == NSEventModifierFlagCommand) {
-        NSString *key = event.charactersIgnoringModifiers;
+    // Ignore Caps Lock and the keypad flag.
+    NSEventModifierFlags modifiers = NSEventModifierFlagControl | NSEventModifierFlagOption |
+        NSEventModifierFlagShift | NSEventModifierFlagCommand;
+    if ((event.modifierFlags & modifiers) == NSEventModifierFlagCommand) {
+        NSString *key = event.charactersIgnoringModifiers.lowercaseString;
         NSInteger number = key.integerValue;
         if (number >= 1 && number <= (NSInteger)_rows.count) {
             [self chooseRow:_rows[number - 1]];

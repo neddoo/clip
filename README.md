@@ -46,7 +46,7 @@ Use the paperclip menu to pause recording or clear history. History disappears w
 <details>
 <summary>Supported formats and limits</summary>
 
-- **Text:** Plain text up to 256 KiB.
+- **Text:** Plain text up to 256 KiB. When a copy contains both text and an image, such as spreadsheet cells, Clip keeps the text unless it is only a URL.
 - **Images:** PNG, TIFF, JPEG, GIF, HEIC, and WebP up to 32 MiB and 40 megapixels each. Selecting a thumbnail restores the original image. Clip drops the oldest images when image data and thumbnails exceed 64 MiB.
 - **Files:** Clip ignores file URLs. Use **Copy Image** or copy a screenshot to the clipboard. Copying a file in Finder copies a file reference.
 - **Timing:** Clip checks for changes every 300 ms, so it can miss rapid copies.
