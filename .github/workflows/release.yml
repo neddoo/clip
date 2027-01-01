@@ -15,11 +15,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Blood 0.0.26
+      - name: Install Blood 0.0.30
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL --retry 3 -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-macos-arm64.tar.gz
-          echo 'd057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028  blood.tar.gz' | shasum -a 256 -c -
+          curl -fsSL --retry 3 -o blood.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-macos-arm64.tar.gz
+          echo '302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed  blood.tar.gz' | shasum -a 256 -c -
           mkdir blood-bin
           tar -xzf blood.tar.gz -C blood-bin
           echo "$RUNNER_TEMP/blood-bin" >> "$GITHUB_PATH"
